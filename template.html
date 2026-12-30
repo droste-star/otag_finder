@@ -62,7 +62,8 @@ footer{margin-top:40px;color:var(--mute);font-size:.85rem}
     <section><div class="bar"><h2>Oracle tags</h2><select id="join" aria-label="How to combine tags"><option value="and">Match all ticked</option><option value="or">Match any ticked</option></select></div><div id="tags"></div></section>
   </div>
   <div><div class="bar"><h2 id="count" aria-live="polite"></h2>
-    <select id="sort" aria-label="Sort cards"><option value="edhrec">Most played in Commander</option><option value="cmc">Mana value</option><option value="usd">Price</option><option value="released">Newest</option><option value="name">Name</option></select></div>
+    <div class="chips"><select id="printing" aria-label="Which printing to show"><option value="">Default printing</option><option value="newest">Newest printing</option><option value="oldest">Oldest printing</option><option value="usd-low">Cheapest printing</option><option value="usd-high">Priciest printing</option><option value="promo">Promo printing</option><option value="atypical">Unusual frames</option><option value="notub">Avoid Universes Beyond</option></select>
+    <select id="sort" aria-label="Sort cards"><option value="edhrec">Most played in Commander</option><option value="cmc">Mana value</option><option value="usd">Price</option><option value="released">Newest</option><option value="name">Name</option></select></div></div>
     <p id="note" hidden></p><div id="cards"></div><button class="btn" id="more" hidden>Load more</button></div>
 </div>
 <footer>Tags are applied by volunteers on Scryfall Tagger, so some cards are missing them. Tag list from <span id="upd"></span>. Card data and images from Scryfall; not affiliated with Scryfall or Wizards of the Coast.</footer>
@@ -123,10 +124,17 @@ $('fold').ontoggle = () => { foldLabel(); try { localStorage.setItem('hideFilter
 foldLabel();
 
 const on = () => state.tags.filter(t => t.on);
+const withPrinting = q => {              // swaps only the prefer: part, so hand edits survive
+  q = q.replace(/(^|\s)prefer:\S+/g, '').trim(); const p = $('printing').value; return q && p ? q + ' prefer:' + p : q;
+};
+try { $('printing').value = localStorage.getItem('printing') || ''; } catch {}
+if ($('printing').selectedIndex < 0) $('printing').value = '';
+$('printing').onchange = () => { try { localStorage.setItem('printing', $('printing').value); } catch {}
+  $('query').value = withPrinting($('query').value); clearTimeout(timer); run(); };
 function build() {
   const tg = on().map(t => 'otag:' + t.tag.s);
   const tq = $('join').value === 'or' && tg.length > 1 ? '(' + tg.join(' or ') + ')' : tg.join(' ');
-  return [...boxQuery(), ...state.filters.map(f => f.q), tq].filter(Boolean).join(' ');
+  return withPrinting([...boxQuery(), ...state.filters.map(f => f.q), tq].filter(Boolean).join(' '));
 }
 function go() {
   const text = $('desc').value.trim(); if (!text && !boxQuery().some(q => q !== 'game:paper')) return $('desc').focus();
