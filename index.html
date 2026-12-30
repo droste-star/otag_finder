@@ -50,6 +50,7 @@ footer{margin-top:40px;color:var(--mute);font-size:.85rem}
 <details id="fold" open><summary><b id="foldname">Hide filters</b> <span id="active"></span></summary><div class="pick">
   <fieldset><legend>Commander color identity <span>(cards that fit a deck of these colors)</span></legend><div class="chips" id="ident"></div></fieldset>
   <fieldset><legend>Card type <span>(any ticked)</span></legend><div class="chips" id="types"></div></fieldset>
+  <fieldset><legend>Availability <span>(hides cards that only exist on Arena or Magic Online)</span></legend><div class="chips" id="avail"></div></fieldset>
 </div></details>
 <div class="eg" id="eg"></div>
 <div class="cols" id="out" hidden>
@@ -403,10 +404,13 @@ const set = (key, v) => { boxes[key].checked = v; fromText.delete(key); };
 for (const [k, n, c] of [['w', 'White', '#f8f3d2'], ['u', 'Blue', '#2f86c9'], ['b', 'Black', '#2b2523'], ['r', 'Red', '#d3402b'], ['g', 'Green', '#1f8a4c'], ['c', 'Colorless only', '#b9b4ad']]) option('ident', 'id:' + k, n, c);
 for (const t of ['Creature', 'Instant', 'Sorcery', 'Artifact', 'Enchantment', 'Planeswalker', 'Land', 'Battle']) option('types', 't:' + t.toLowerCase(), t);
 option('types', 't:legendary', 'Must be legendary');
+option('avail', 'game:paper', 'Paper cards only');
+try { boxes['game:paper'].checked = localStorage.getItem('paperOnly') === '1'; } catch {}
+boxes['game:paper'].addEventListener('change', e => { try { localStorage.setItem('paperOnly', e.target.checked ? '1' : '0'); } catch {} });
 const picked = p => Object.keys(boxes).filter(k => k.startsWith(p) && boxes[k].checked);
 function boxQuery() {
   const id = picked('id:').map(k => k.slice(3)).join(''), ty = picked('t:').filter(k => k !== 't:legendary');
-  return [id && 'id<=' + id, boxes['t:legendary'].checked && 't:legendary', ty.length > 1 ? '(' + ty.join(' or ') + ')' : ty[0]].filter(Boolean);
+  return [id && 'id<=' + id, boxes['t:legendary'].checked && 't:legendary', ty.length > 1 ? '(' + ty.join(' or ') + ')' : ty[0], boxes['game:paper'].checked && 'game:paper'].filter(Boolean);
 }
 function boxesFromText() {              // move what the description said into the checkboxes where they can show it
   for (const k of fromText) boxes[k].checked = false; fromText.clear();
@@ -422,7 +426,7 @@ function boxesFromText() {              // move what the description said into t
 
 // Hidden filters still apply, so name the ticked ones next to "Show filters".
 function foldLabel() {
-  const names = Object.values(boxes).filter(b => b.checked).map(b => b.parentElement.textContent.replace('Must be legendary', 'Legendary'));
+  const names = Object.values(boxes).filter(b => b.checked).map(b => b.parentElement.textContent.replace('Must be legendary', 'Legendary').replace('Paper cards only', 'Paper only'));
   $('foldname').textContent = $('fold').open ? 'Hide filters' : 'Show filters';
   $('active').textContent = !$('fold').open && names.length ? '(on: ' + names.join(', ') + ')' : '';
 }
@@ -437,7 +441,7 @@ function build() {
   return [...boxQuery(), ...state.filters.map(f => f.q), tq].filter(Boolean).join(' ');
 }
 function go() {
-  const text = $('desc').value.trim(); if (!text && !boxQuery().length) return $('desc').focus();
+  const text = $('desc').value.trim(); if (!text && !boxQuery().some(q => q !== 'game:paper')) return $('desc').focus();
   state = engine.analyze(text); boxesFromText(); foldLabel(); $('join').value = 'and'; $('out').hidden = false; draw(); sync(true);
 }
 function draw() {
