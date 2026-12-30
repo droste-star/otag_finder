@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Scryfall Tag Finder</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef1f0,#14191a);--panel:light-dark(#fff,#1d2425);--ink:light-dark(#182022,#e6ecea);--mute:light-dark(#56645f,#9aa9a4);
+--line:light-dark(#cdd6d2,#344041);--acc:light-dark(#0b6b58,#5fd0b3);--on:light-dark(#d8eee6,#1c4138);--accink:light-dark(#fff,#0d1f1a);--warn:light-dark(#8a4b00,#f0b76a)}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,sans-serif}
+main{max-width:1180px;margin:0 auto;padding:28px 20px 60px}
+h1{font-size:1.35rem;margin:0 0 14px;font-weight:650}h2{font-size:1rem;margin:0;font-weight:650}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.ask{display:flex;gap:8px}
+#desc{flex:1;min-width:0;padding:13px 15px;border:1px solid var(--line);border-radius:8px;background:var(--panel);font-size:1.1rem}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:8px 14px;text-decoration:none;color:inherit;white-space:nowrap}
+.btn:hover{border-color:var(--acc)}.pri{background:var(--acc);border-color:var(--acc);color:var(--accink);font-weight:600}
+.eg{margin:10px 0 0;color:var(--mute);font-size:.9rem;display:flex;flex-wrap:wrap;gap:4px 14px}
+.eg button{border:0;background:none;padding:2px 0;color:var(--acc);text-decoration:underline;text-underline-offset:3px;text-align:left}
+.pick{display:flex;flex-wrap:wrap;gap:12px 32px;margin-top:10px}
+#fold{margin-top:14px}#fold summary{cursor:pointer;width:fit-content;max-width:100%;color:var(--acc);font-size:.95rem}#fold summary span{color:var(--mute)}
+.pick fieldset{border:0;padding:0;margin:0;min-width:0}.pick legend{padding:0;margin-bottom:6px;font-size:.9rem;font-weight:650}.pick legend span{font-weight:400;color:var(--mute)}
+.opt{display:inline-flex;align-items:center;gap:7px;cursor:pointer;border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:4px 10px;font-size:.9rem}
+.opt:hover{border-color:var(--acc)}.opt:has(input:checked){background:var(--on);border-color:var(--acc)}.opt input{accent-color:var(--acc);margin:0}
+.opt i{width:14px;height:14px;border-radius:50%;border:1px solid #8a8f8d}
+.cols{display:grid;grid-template-columns:330px minmax(0,1fr);gap:28px;margin-top:24px;align-items:start}
+.q{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
+#query{flex:1 1 340px;min-width:0;font-family:Consolas,ui-monospace,monospace;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+.side section{margin-bottom:22px}.side h2{margin-bottom:8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:3px 9px;font-size:.9rem}.chip:hover{border-color:var(--acc)}
+.tag{display:grid;grid-template-columns:auto 1fr auto;gap:2px 9px;padding:8px 10px;border-radius:7px;cursor:pointer;align-items:baseline}
+.tag:hover{background:var(--panel)}.tag:has(input:checked){background:var(--on)}
+.tag input{accent-color:var(--acc);margin:0;align-self:center}
+.tag code{font:.95rem Consolas,ui-monospace,monospace;overflow-wrap:anywhere}.tag .n{color:var(--mute);font-size:.82rem;font-variant-numeric:tabular-nums}
+.tag small{grid-column:2/-1;color:var(--mute);line-height:1.35}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+select{padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:var(--panel)}
+#note{color:var(--warn);margin:0 0 12px}
+#cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:12px}
+#cards a{display:block;border-radius:4.75%/3.5%;aspect-ratio:488/680;background:var(--line);overflow:hidden;color:var(--ink);font-size:.85rem;text-decoration:none}
+#cards img{width:100%;height:100%;display:block}
+#more{margin:18px auto 0;display:block}
+footer{margin-top:40px;color:var(--mute);font-size:.85rem}
+@media(max-width:820px){.cols{grid-template-columns:minmax(0,1fr)}#cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.ask{flex-direction:column}}
+</style></head><body><main>
+<h1>Scryfall Tag Finder</h1>
+<form class="ask" id="form"><input id="desc" autocomplete="off" autofocus aria-label="Describe the card you want" placeholder="Describe a card, e.g. red creature that gives my team haste">
+<button class="btn pri">Find cards</button></form>
+<details id="fold" open><summary><b id="foldname">Hide filters</b> <span id="active"></span></summary><div class="pick">
+  <fieldset><legend>Commander color identity <span>(cards that fit a deck of these colors)</span></legend><div class="chips" id="ident"></div></fieldset>
+  <fieldset><legend>Card type <span>(any ticked)</span></legend><div class="chips" id="types"></div></fieldset>
+</div></details>
+<div class="eg" id="eg"></div>
+<div class="cols" id="out" hidden>
+  <form class="q" id="qform"><input id="query" spellcheck="false" autocomplete="off" aria-label="Scryfall search">
+    <button class="btn">Run edit</button><button class="btn" type="button" id="copy">Copy</button>
+    <a class="btn" id="open" target="_blank" rel="noopener">Open in Scryfall</a></form>
+  <div class="side">
+    <section id="fsec"><h2>Also from your description</h2><div class="chips" id="filters"></div></section>
+    <section><div class="bar"><h2>Oracle tags</h2><select id="join" aria-label="How to combine tags"><option value="and">Match all ticked</option><option value="or">Match any ticked</option></select></div><div id="tags"></div></section>
+  </div>
+  <div><div class="bar"><h2 id="count" aria-live="polite"></h2>
+    <select id="sort" aria-label="Sort cards"><option value="edhrec">Most played in Commander</option><option value="cmc">Mana value</option><option value="usd">Price</option><option value="released">Newest</option><option value="name">Name</option></select></div>
+    <p id="note" hidden></p><div id="cards"></div><button class="btn" id="more" hidden>Load more</button></div>
+</div>
+<footer>Tags are applied by volunteers on Scryfall Tagger, so some cards are missing them. Tag list from <span id="upd"></span>. Card data and images from Scryfall; not affiliated with Scryfall or Wizards of the Coast.</footer>
+</main>
+<script type="application/json" id="idx">/*INDEX*/</script>
+<script>
+/*ENGINE*/
+const INDEX = JSON.parse(document.getElementById('idx').textContent), engine = createEngine(INDEX), $ = id => document.getElementById(id);
+$('upd').textContent = INDEX.updated;
+const el = (t, p = {}, ...k) => { const e = Object.assign(document.createElement(t), p); e.append(...k); return e; };
+let state = { filters: [], tags: [] }, next = null, ctl = null, timer = 0, last = 0;
+for (const x of ['whenever a creature dies, each opponent loses life', 'cheap blue instant that counters a creature spell', 'board wipe that only hurts my opponents', 'artifacts that tap for mana under 3 mana'])
+  $('eg').append(el('button', { type: 'button', textContent: x, onclick() { $('desc').value = x; go(); } }));
+
+// Always-visible filters. Boxes the description ticked are cleared by the next description; ones you ticked stay.
+const boxes = {}, fromText = new Set();
+const option = (home, key, label, dot) => {
+  const b = boxes[key] = el('input', { type: 'checkbox', onchange() {
+    fromText.delete(key); queueMicrotask(foldLabel);
+    if (b.checked && key === 'id:c') 'wubrg'.split('').forEach(c => set('id:' + c, false));
+    else if (b.checked && key.startsWith('id:')) set('id:c', false);
+    if (!$('out').hidden) sync(); } });
+  const l = el('label', { className: 'opt' }, b); if (dot) { const i = el('i'); i.style.background = dot; l.append(i); }
+  l.append(label); $(home).append(l);
+};
+const set = (key, v) => { boxes[key].checked = v; fromText.delete(key); };
+for (const [k, n, c] of [['w', 'White', '#f8f3d2'], ['u', 'Blue', '#2f86c9'], ['b', 'Black', '#2b2523'], ['r', 'Red', '#d3402b'], ['g', 'Green', '#1f8a4c'], ['c', 'Colorless only', '#b9b4ad']]) option('ident', 'id:' + k, n, c);
+for (const t of ['Creature', 'Instant', 'Sorcery', 'Artifact', 'Enchantment', 'Planeswalker', 'Land', 'Battle']) option('types', 't:' + t.toLowerCase(), t);
+option('types', 't:legendary', 'Must be legendary');
+const picked = p => Object.keys(boxes).filter(k => k.startsWith(p) && boxes[k].checked);
+function boxQuery() {
+  const id = picked('id:').map(k => k.slice(3)).join(''), ty = picked('t:').filter(k => k !== 't:legendary');
+  return [id && 'id<=' + id, boxes['t:legendary'].checked && 't:legendary', ty.length > 1 ? '(' + ty.join(' or ') + ')' : ty[0]].filter(Boolean);
+}
+function boxesFromText() {              // move what the description said into the checkboxes where they can show it
+  for (const k of fromText) boxes[k].checked = false; fromText.clear();
+  const tick = k => { if (!boxes[k].checked) { boxes[k].checked = true; fromText.add(k); } };
+  const plain = state.filters.filter(f => f.q !== 't:legendary' && boxes[f.q]);
+  state.filters = state.filters.filter(f => {
+    if (f.q.startsWith('id<=')) { 'wubrgc'.split('').forEach(c => set('id:' + c, false)); f.q.slice(4).split('').forEach(c => tick('id:' + c)); return false; }
+    const ks = f.q === 't:legendary' || (boxes[f.q] && plain.length === 1) ? [f.q] : /^\(t:\w+( or t:\w+)+\)$/.test(f.q) ? f.q.slice(1, -1).split(' or ') : [];
+    if (!ks.length || !ks.every(k => boxes[k])) return true;   // "artifact creature" needs both types, so it stays a chip
+    ks.forEach(tick); return false;
+  });
+}
+
+// Hidden filters still apply, so name the ticked ones next to "Show filters".
+function foldLabel() {
+  const names = Object.values(boxes).filter(b => b.checked).map(b => b.parentElement.textContent.replace('Must be legendary', 'Legendary'));
+  $('foldname').textContent = $('fold').open ? 'Hide filters' : 'Show filters';
+  $('active').textContent = !$('fold').open && names.length ? '(on: ' + names.join(', ') + ')' : '';
+}
+try { $('fold').open = localStorage.getItem('hideFilters') !== '1'; } catch {}
+$('fold').ontoggle = () => { foldLabel(); try { localStorage.setItem('hideFilters', $('fold').open ? '0' : '1'); } catch {} };
+foldLabel();
+
+const on = () => state.tags.filter(t => t.on);
+function build() {
+  const tg = on().map(t => 'otag:' + t.tag.s);
+  const tq = $('join').value === 'or' && tg.length > 1 ? '(' + tg.join(' or ') + ')' : tg.join(' ');
+  return [...boxQuery(), ...state.filters.map(f => f.q), tq].filter(Boolean).join(' ');
+}
+function go() {
+  const text = $('desc').value.trim(); if (!text && !boxQuery().length) return $('desc').focus();
+  state = engine.analyze(text); boxesFromText(); foldLabel(); $('join').value = 'and'; $('out').hidden = false; draw(); sync(true);
+}
+function draw() {
+  $('fsec').hidden = !state.filters.length;
+  $('filters').replaceChildren(...state.filters.map(f => el('button', { type: 'button', className: 'chip', title: f.q + ' (click to remove)', ariaLabel: 'Remove filter ' + f.label, textContent: f.label + '  ×',
+    onclick() { state.filters = state.filters.filter(x => x !== f); draw(); sync(); } })));
+  $('tags').replaceChildren(...state.tags.map(t => {
+    const box = el('input', { type: 'checkbox', checked: t.on, onchange() { t.on = box.checked; sync(); } });
+    return el('label', { className: 'tag' }, box, el('code', { textContent: t.tag.s }), el('span', { className: 'n', textContent: t.tag.n.toLocaleString() + (t.tag.n === 1 ? ' card' : ' cards') }),
+      ...(t.tag.d ? [el('small', { textContent: t.tag.d })] : []));
+  }));
+  if (!state.tags.length) $('tags').append(el('small', { textContent: $('desc').value.trim() ? 'No tag matches that wording. Try describing what the card does.' : 'Describe what the card does to get tags.' }));
+}
+function sync(relax) { $('query').value = build(); clearTimeout(timer); timer = setTimeout(() => run(relax), relax ? 0 : 300); }
+const link = q => 'https://scryfall.com/search?' + new URLSearchParams({ q, order: $('sort').value });
+
+async function call(url, signal) {           // Scryfall asks for a short gap between searches
+  const wait = last + 550 - Date.now(); if (wait > 0) await new Promise(r => setTimeout(r, wait));
+  signal.throwIfAborted(); last = Date.now();
+  const r = await fetch(url, { signal });
+  if (r.status === 404) return { data: [], total_cards: 0 };
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(r.status === 429 ? 'Scryfall is limiting requests. Wait a minute, then try again.' : j.details || 'Scryfall returned error ' + r.status + '.');
+  return j;
+}
+const url = q => 'https://api.scryfall.com/cards/search?' + new URLSearchParams({ q, order: $('sort').value });
+async function run(relax) {
+  const q = $('query').value.trim(); ctl?.abort(); const c = ctl = new AbortController();
+  $('open').href = link(q); $('note').hidden = true; $('more').hidden = true; next = null;
+  if (!q) { $('count').textContent = 'Tick a tag or filter to search'; $('cards').replaceChildren(); return; }
+  $('count').textContent = 'Searching…';
+  try {
+    let j = await call(url(q), c.signal), note = '';
+    // Nothing has every tag: drop the last one until something does, and say so.
+    const dropped = [];
+    while (relax && !j.total_cards && on().length > 1) {
+      const t = on().at(-1); t.on = false; dropped.push(t.tag.s); $('query').value = build(); j = await call(url($('query').value), c.signal);
+    }
+    if (dropped.length) { draw(); $('open').href = link($('query').value); note = 'No card has all of those tags, so I unticked ' + dropped.join(', ') + '.'; }
+    if (c.signal.aborted) return;
+    $('cards').replaceChildren(); show(j);
+    $('count').textContent = j.total_cards ? j.total_cards.toLocaleString() + (j.total_cards === 1 ? ' card' : ' cards') : 'No cards match';
+    if (!j.total_cards) note = 'Untick a tag or filter, or switch to “Match any ticked”.';
+    $('note').textContent = note; $('note').hidden = !note;
+  } catch (e) { if (e.name !== 'AbortError') fail(e); }
+}
+function fail(e) { $('count').textContent = 'Search failed'; $('cards').replaceChildren(); $('note').hidden = false;
+  $('note').textContent = e instanceof TypeError ? 'Could not reach Scryfall. Check your connection, then try again.' : e.message; }
+function show(j) {
+  for (const c of j.data) { const im = (c.image_uris || c.card_faces?.[0]?.image_uris)?.normal;
+    $('cards').append(el('a', { href: c.scryfall_uri, target: '_blank', rel: 'noopener', title: c.name }, im ? el('img', { src: im, alt: c.name, loading: 'lazy' }) : c.name)); }
+  next = j.has_more ? j.next_page : null; $('more').hidden = !next;
+}
+$('form').onsubmit = e => { e.preventDefault(); go(); };
+$('qform').onsubmit = e => { e.preventDefault(); clearTimeout(timer); run(); };
+$('join').onchange = () => sync(); $('sort').onchange = () => run();
+$('more').onclick = async () => { const c = ctl, u = next; if (!u) return; $('more').disabled = true;
+  try { const j = await call(u, c.signal); if (c === ctl) show(j); } catch (e) { if (e.name !== 'AbortError') { $('note').textContent = 'Could not load more: ' + e.message; $('note').hidden = false; } }
+  $('more').disabled = false; };
+$('copy').onclick = async () => { try { await navigator.clipboard.writeText($('query').value); } catch { $('query').select(); document.execCommand('copy'); }
+  $('copy').textContent = 'Copied'; setTimeout(() => $('copy').textContent = 'Copy', 1500); };
+</script></body></html>
