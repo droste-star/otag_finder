@@ -6,7 +6,7 @@ on:
   workflow_dispatch:             # "Run workflow" button on the Actions tab
   push:
     branches: [main]
-    paths: [.github/workflows/refresh-tags.yml]
+    paths: [.github/workflows/refresh-tags.yml]   # editing this file also runs it
 permissions:
   contents: write
   pages: write
