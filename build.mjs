@@ -47,6 +47,8 @@ for (const t of T.rows) {
   tags.push(out);
 }
 const idf = Object.fromEntries([...used].map(w => [w, +Math.log(1 + total / df.get(w)).toFixed(2)]));
+// Stop rather than publish a broken page if a download came back short.
+if (tags.length < 4000 || total < 25000) throw new Error(`Download looks incomplete: ${tags.length} tags, ${total} cards`);
 const index = { updated: T.at.slice(0, 10), tags, idf };
 const slugs = new Set(tags.map(t => t.s));
 const missing = CONCEPTS.map(c => c[1]).filter(x => typeof x === 'string' && !slugs.has(x));

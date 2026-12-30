@@ -1,0 +1,36 @@
+name: Refresh tags
+# Rebuilds the page with Scryfall's newest tags every Monday, then updates the site.
+on:
+  schedule:
+    - cron: '23 10 * * 1'        # Mondays, 10:23 UTC
+  workflow_dispatch:             # "Run workflow" button on the Actions tab
+  push:
+    branches: [main]
+    paths: [.github/workflows/refresh-tags.yml]
+permissions:
+  contents: write
+  pages: write
+concurrency: refresh-tags
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: node build.mjs
+      - run: node test.mjs --check
+      - name: Save and publish if anything changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add index.html index-data.json
+          if git diff --cached --quiet; then echo "Already up to date"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Refresh Scryfall tags"
+          git push
+          # Pushes made by a workflow don't rebuild the site on their own, so ask for it.
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
