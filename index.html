@@ -406,8 +406,9 @@ for (const [k, n, c] of [['w', 'White', '#f8f3d2'], ['u', 'Blue', '#2f86c9'], ['
 for (const t of ['Creature', 'Instant', 'Sorcery', 'Artifact', 'Enchantment', 'Planeswalker', 'Land', 'Battle']) option('types', 't:' + t.toLowerCase(), t);
 option('types', 't:legendary', 'Must be legendary');
 option('avail', 'game:paper', 'Paper cards only');
-try { boxes['game:paper'].checked = localStorage.getItem('paperOnly') === '1'; } catch {}
-boxes['game:paper'].addEventListener('change', e => { try { localStorage.setItem('paperOnly', e.target.checked ? '1' : '0'); } catch {} });
+boxes['game:paper'].checked = true;     // on unless this visitor has turned it off
+try { if (localStorage.getItem('paper') === 'off') boxes['game:paper'].checked = false; } catch {}
+boxes['game:paper'].addEventListener('change', e => { try { localStorage.setItem('paper', e.target.checked ? 'on' : 'off'); } catch {} });
 const picked = p => Object.keys(boxes).filter(k => k.startsWith(p) && boxes[k].checked);
 function boxQuery() {
   const id = picked('id:').map(k => k.slice(3)).join(''), ty = picked('t:').filter(k => k !== 't:legendary');
